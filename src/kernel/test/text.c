@@ -1,7 +1,7 @@
-#include "text.h"
+#include "./text.h"
 
-#include "../drivers/video/vga.h"
-#include "../graphics/font.h"
+#include "../font.h"
+#include "../screen.h"
 
 void text_screen_render(void) {
     int x = 0;

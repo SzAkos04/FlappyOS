@@ -1,8 +1,7 @@
 #include "irq.h"
 
-#include "../arch/i386/cpu.h"
-#include "../arch/i386/io.h"
 #include "isr.h"
+#include "utils.h"
 
 // PIC constants
 #define PIC1 0x20
@@ -61,17 +60,17 @@ static void irq_clear_mask(size_t i) {
 }
 
 void irq_install(size_t i, void (*handler)(struct Registers *)) {
-    cpu_cli();
+    CLI();
     irq_handlers[i] = handler;
     irq_clear_mask(i);
-    cpu_sti();
+    STI();
 }
 
 void irq_uninstall(size_t i) {
-    cpu_cli();
+    CLI();
     irq_set_mask(i);
     irq_handlers[i] = 0;
-    cpu_sti();
+    STI();
 }
 
 void irq_init(void) {

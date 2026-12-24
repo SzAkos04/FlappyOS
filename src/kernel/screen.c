@@ -1,7 +1,7 @@
-#include "vga.h"
+#include "screen.h"
 
-#include "../arch/i386/io.h"
-#include "../graphics/font.h"
+#include "font.h"
+#include "utils.h"
 
 #include <cctype.h>
 #include <cmath.h>
