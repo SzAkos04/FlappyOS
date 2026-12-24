@@ -1,8 +1,8 @@
 #pragma once
 
-#include <cstdint.h>
-#include <cstring.h>
+#include "cstring.h"
 
+#include <cstdint.h>
 #define FONT_SIZE 8
 
 #define TEXT_WIDTH(str) strlen(str) * FONT_SIZE

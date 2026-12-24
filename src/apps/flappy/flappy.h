@@ -1,6 +1,7 @@
 #pragma once
 
-#include <cstdbool.h>
+#include "cstdbool.h"
+#include "cstdint.h"
 
 #define PLAYER_H 15
 #define PLAYER_W 15

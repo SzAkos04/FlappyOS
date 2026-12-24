@@ -1,4 +1,3 @@
-#include "../apps/flappy/flappy.h"
 #include "../drivers/keyboard/keyboard.h"
 #include "../drivers/timer/pit.h"
 #include "../drivers/video/vga.h"
@@ -6,8 +5,9 @@
 #include "../interrupts/irq.h"
 #include "../interrupts/isr.h"
 #include "../lib/rng.h"
+#include "cstring.h"
 
-#include <cstring.h>
+#include "../apps/flappy/flappy.h"
 
 #define FPS 30
 
@@ -18,7 +18,7 @@ void panic(const char *msg, struct Registers *regs) {
 
     char buf[32];
     print_string("EIP:", point_new(0, 30), WHITE);
-    utoa(REG_IP(regs), buf);
+    utoa(regs->eip, buf);
     print_string(buf, point_new(40, 30), WHITE);
 
     print_string("ERR:", point_new(0, 40), WHITE);

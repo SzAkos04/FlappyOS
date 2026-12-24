@@ -1,9 +1,9 @@
 #include "keyboard.h"
 
+#include "../arch/i386/io.h"
 #include "../interrupts/irq.h"
 
-#include <cstdbool.h>
-#include <io.h>
+#include "cstdbool.h"
 
 static bool keys[128] = {0};
 

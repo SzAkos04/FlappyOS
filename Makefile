@@ -1,37 +1,19 @@
 PROJECT := FlappyOS
 
-ARCH ?= i386
 
 ASM := nasm
+CC := i686-elf-gcc
+LD := i686-elf-ld
+QEMU := qemu-system-i386
+
 
 SRC_DIR := src
 BUILD_DIR := build
 
 BOOT_DIR := $(SRC_DIR)/boot
-ARCH_DIR := $(SRC_DIR)/arch/$(ARCH)
+ARCH_DIR := $(SRC_DIR)/arch/i386
 KERNEL_DIR := $(SRC_DIR)/kernel
 INTERRUPTS_DIR := $(SRC_DIR)/interrupts
-
-
-ifeq ($(ARCH),i386)
-
-	CC := i686-elf-gcc
-	LD := i686-elf-ld
-	QEMU := qemu-system-i386
-	ASM_FORMAT := elf32
-
-else ifeq ($(ARCH),x86_64)
-
-	CC := x86_64-elf-gcc
-	LD := x86_64-elf-ld
-	QEMU := qemu-system-x86_64
-	ASM_FORMAT := elf64
-
-else
-
-	$(error Unsupported ARCH '$(ARCH)'. Use ARCH=i386 or ARCH=x86_64)
-
-endif
 
 
 CFLAGS := \
@@ -40,25 +22,19 @@ CFLAGS := \
 	-fno-builtin \
 	-fno-stack-protector \
 	-nostdlib \
-	-Isrc/libc \
-	-I$(ARCH_DIR)
+	-Isrc/libc
 
 LDFLAGS := \
-	-T linker.ld \
+	-Ttext 0x1000 \
 	--oformat binary
 
 QEMUFLAGS := \
-	-no-reboot \
-	-drive format=raw
+	--no-reboot \
+	-drive if=floppy,format=raw
 
 
 BOOTLOADER := $(BOOT_DIR)/boot.asm
 KERNEL_ENTRY := $(BOOT_DIR)/kernel_entry.asm
-
-ifeq ($(ARCH),x86_64)
-	KERNEL_ENTRY := $(BOOT_DIR)/kernel_entry64.asm
-endif
-
 
 C_SRC := $(shell find $(SRC_DIR) \
 	-type f \
@@ -71,7 +47,6 @@ KERNEL_ASM := $(shell find \
 	-type f \
 	-name '*.asm')
 
-
 OBJ := $(BUILD_DIR)/boot/kernel_entry.o
 
 OBJ += $(patsubst $(SRC_DIR)/%.asm,$(BUILD_DIR)/%.o,\
@@ -79,9 +54,9 @@ OBJ += $(patsubst $(SRC_DIR)/%.asm,$(BUILD_DIR)/%.o,\
 
 OBJ += $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.o,$(C_SRC))
 
-
+# final image files.
 KERNEL_BIN := $(BUILD_DIR)/kernel.bin
-DISK_IMAGE := $(BUILD_DIR)/flappyos.img
+BOOT_IMAGE := $(BUILD_DIR)/boot/boot.img
 BOOTLOADER_BIN := $(BUILD_DIR)/bootloader.bin
 
 
@@ -89,40 +64,35 @@ BOOTLOADER_BIN := $(BUILD_DIR)/bootloader.bin
 
 all: build
 
-build: $(DISK_IMAGE)
+build: $(BOOT_IMAGE)
 
 
-$(DISK_IMAGE): $(KERNEL_BIN)
+$(BOOT_IMAGE): $(KERNEL_BIN)
 	@mkdir -p $(@D)
 
 	$(eval KERNEL_SECTORS := $(shell python3 -c \
 		"import math; print(math.ceil($(shell wc -c < $<) / 512))"))
 
-	@echo "  ARCH    $(ARCH)"
 	@echo "  ASM     $(BOOTLOADER)"
-
 	$(ASM) -f bin \
 		-DKERNEL_SECTORS=$(KERNEL_SECTORS) \
 		$(BOOTLOADER) \
 		-o $(BOOTLOADER_BIN)
 
 	@echo "  IMAGE   $@"
-
 	cat $(BOOTLOADER_BIN) $(KERNEL_BIN) > $@
-
-	truncate -s $$((512 * (1 + $(KERNEL_SECTORS)))) $@
 
 
 $(BUILD_DIR)/boot/kernel_entry.o: $(KERNEL_ENTRY)
 	@mkdir -p $(@D)
 	@echo "  ASM     $<"
-	$(ASM) -f $(ASM_FORMAT) $< -o $@
+	$(ASM) -f elf32 $< -o $@
 
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.asm
 	@mkdir -p $(@D)
 	@echo "  ASM     $<"
-	$(ASM) -f $(ASM_FORMAT) $< -o $@
+	$(ASM) -f elf32 $< -o $@
 
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
@@ -137,7 +107,7 @@ $(KERNEL_BIN): $(OBJ)
 	$(LD) $(LDFLAGS) $^ -o $@
 
 
-run: $(DISK_IMAGE)
+run: $(BOOT_IMAGE)
 	@echo "  QEMU    $<"
 	$(QEMU) $(QEMUFLAGS),file=$<
 
